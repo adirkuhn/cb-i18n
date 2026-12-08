@@ -1,0 +1,33 @@
+# Publishes a release that cb-hub can install: push a tag equal to the plugin's Version header (v1.2.3).
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+env:
+  SLUG: cb-i18n
+  MAIN: cb-i18n.php
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer, phpunit:9.6
+      - name: Tests
+        if: hashFiles('phpunit.xml.dist') != ''
+        run: |
+          if [ -f composer.json ] && jq -e '."require-dev".["phpunit/phpunit"]' composer.json >/dev/null; then
+            composer install --no-interaction --quiet && vendor/bin/phpunit
+          else
+            phpunit
+          fi
+      - name: Build
+        run: rm -rf vendor && .github/build-release.sh "$SLUG" "$MAIN" "$GITHUB_REF_NAME"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "dist/$SLUG.zip" dist/cb-hub.json --title "$GITHUB_REF_NAME" --generate-notes
