@@ -14,6 +14,13 @@ final class OrderLanguage
 {
     public const META = '_cb_lang';
 
+    /**
+     * The order's language as the WooCommerce REST API shows it, in meta_data.
+     * META starts with an underscore, so WooCommerce hides it from the API;
+     * CommerceOS reads this key instead.
+     */
+    public const REST_META = 'cb_lang';
+
     /** @var \SplObjectStorage<\WC_Email, true> emails for which we switched locale */
     private \SplObjectStorage $switched;
 
@@ -28,6 +35,7 @@ final class OrderLanguage
             add_action('woocommerce_checkout_create_order', [$this, 'rememberLanguage']);
             add_action('woocommerce_store_api_checkout_update_order_meta', [$this, 'rememberLanguage']);
         }
+        add_filter('woocommerce_rest_prepare_shop_order_object', [$this, 'exposeLanguage'], 10, 2);
         add_filter('woocommerce_allow_switching_email_locale', [$this, 'adminEmailInSiteLanguage'], 10, 2);
         add_filter('woocommerce_allow_restoring_email_locale', [$this, 'restore'], 10, 2);
         add_action('woocommerce_email', function (mixed $mailer): void {
@@ -47,6 +55,29 @@ final class OrderLanguage
         if ($order instanceof \WC_Order) {
             $order->update_meta_data(self::META, $this->currentLang);
         }
+    }
+
+    /**
+     * Adds the order's language to its REST API answer as meta_data REST_META.
+     * An order without a known language gets nothing: it may be older than
+     * this plugin, so the language is unknown rather than Portuguese.
+     */
+    public function exposeLanguage(mixed $response, mixed $order): mixed
+    {
+        if (!$response instanceof \WP_REST_Response || !$order instanceof \WC_Order) {
+            return $response;
+        }
+        $language = $this->registry->find((string) $order->get_meta(self::META));
+        if ($language === null) {
+            return $response;
+        }
+        $data = $response->get_data();
+        $meta = is_array($data['meta_data'] ?? null) ? $data['meta_data'] : [];
+        $meta[] = ['id' => 0, 'key' => self::REST_META, 'value' => $language->code];
+        $data['meta_data'] = $meta;
+        $response->set_data($data);
+
+        return $response;
     }
 
     /** Admin emails get no locale switch from WooCommerce; force the site language. */

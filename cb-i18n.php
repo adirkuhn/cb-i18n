@@ -2,7 +2,7 @@
 /**
  * Plugin Name: CB i18n
  * Description: Language versions of the shop (/nl/, /en/, /es/) without duplicating products. Settings: WooCommerce → Translations.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires PHP: 8.1
  * WC requires at least: 8.0
  */
