@@ -31,10 +31,8 @@ final class OrderLanguage
 
     public function register(): void
     {
-        if ($this->currentLang !== null) {
-            add_action('woocommerce_checkout_create_order', [$this, 'rememberLanguage']);
-            add_action('woocommerce_store_api_checkout_update_order_meta', [$this, 'rememberLanguage']);
-        }
+        add_action('woocommerce_checkout_create_order', [$this, 'rememberLanguage']);
+        add_action('woocommerce_store_api_checkout_update_order_meta', [$this, 'rememberLanguage']);
         add_filter('woocommerce_rest_prepare_shop_order_object', [$this, 'exposeLanguage'], 10, 2);
         add_filter('woocommerce_allow_switching_email_locale', [$this, 'adminEmailInSiteLanguage'], 10, 2);
         add_filter('woocommerce_allow_restoring_email_locale', [$this, 'restore'], 10, 2);
@@ -50,10 +48,11 @@ final class OrderLanguage
         });
     }
 
+    /** No current language means the checkout was in the default one, Portuguese: saved like any other. */
     public function rememberLanguage(mixed $order): void
     {
         if ($order instanceof \WC_Order) {
-            $order->update_meta_data(self::META, $this->currentLang);
+            $order->update_meta_data(self::META, $this->currentLang ?? $this->registry->default()->code);
         }
     }
 

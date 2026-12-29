@@ -18,6 +18,11 @@ if (!class_exists('WC_Order')) {
         {
             return $this->meta[$key] ?? '';
         }
+
+        public function update_meta_data(string $key, mixed $value): void
+        {
+            $this->meta[$key] = $value;
+        }
     }
 }
 
@@ -109,5 +114,23 @@ final class OrderLanguageRestTest extends TestCase
 
         $this->assertSame($response, $this->orderLanguage()->exposeLanguage($response, new stdClass()));
         $this->assertSame('not a response', $this->orderLanguage()->exposeLanguage('not a response', new WC_Order()));
+    }
+
+    public function test_checkout_remembers_portuguese_too_and_shows_it(): void
+    {
+        $order = new WC_Order();
+        $this->orderLanguage()->rememberLanguage($order);
+
+        $this->assertSame('pt', $order->get_meta(OrderLanguage::META));
+        $out = $this->orderLanguage()->exposeLanguage(new WP_REST_Response(['id' => 7]), $order);
+        $this->assertSame([['id' => 0, 'key' => 'cb_lang', 'value' => 'pt']], $out->get_data()['meta_data']);
+    }
+
+    public function test_checkout_in_another_language_remembers_that_one(): void
+    {
+        $order = new WC_Order([OrderLanguage::META => 'pt']);
+        (new OrderLanguage(LanguageRegistry::fromArray([]), 'nl'))->rememberLanguage($order);
+
+        $this->assertSame('nl', $order->get_meta(OrderLanguage::META));
     }
 }
